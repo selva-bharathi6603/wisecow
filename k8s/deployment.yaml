@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wisecow
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: wisecow
+  template:
+    metadata:
+      labels:
+        app: wisecow
+    spec:
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: wisecow
+          image: ghcr.io/selva-bharathi6603/wisecow:latest
+          ports:
+            - containerPort: 4499
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+        - name: tls-proxy
+          image: nginx:1.28-alpine
+          ports:
+            - containerPort: 8443
+          readinessProbe:
+            httpGet: {path: /, port: 8443, scheme: HTTPS}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: 8443}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: nginx-conf, mountPath: /etc/nginx/conf.d}
+            - {name: tls, mountPath: /etc/nginx/tls, readOnly: true}
+      volumes:
+        - name: nginx-conf
+          configMap: {name: wisecow-nginx}
+        - name: tls
+          secret: {secretName: wisecow-tls}
