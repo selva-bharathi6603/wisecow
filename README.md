@@ -15,7 +15,7 @@ Based on https://github.com/nyrahul/wisecow
 
 ## Run
 1. `minikube start`
-2. Create a self-signed certificate and the TLS secret `wisecow-tls`
+2. `openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext keyUsage=digitalSignature,keyEncipherment,keyCertSign`, then `kubectl create secret tls wisecow-tls --cert=tls.crt --key=tls.key`
 3. `kubectl apply -f k8s/`
 4. `kubectl port-forward service/wisecow-service 8443:443`
 5. `curl --cacert tls.crt https://localhost:8443`
