@@ -1,28 +1,33 @@
-# Cow wisdom web server
+# Wisecow on Kubernetes
 
-## Prerequisites
+Based on https://github.com/nyrahul/wisecow
 
-```
-sudo apt install fortune-mod cowsay -y
-```
+## Architecture
+- CI/CD: GitHub push -> Actions build -> GHCR -> self-hosted runner -> minikube
+- Traffic: client -> HTTPS -> nginx sidecar (TLS) -> wisecow:4499
 
-## How to use?
+## Layout
+- `Dockerfile`: application image
+- `k8s/`: Deployment, Service, nginx ConfigMap
+- `.github/workflows/ci-cd.yml`: build, push and deploy
+- `scripts/system_health.sh`: system health monitor
+- `scripts/app_health_checker.py`: application health checker
 
-1. Run `./wisecow.sh`
-2. Point the browser to server port (default 4499)
+## Run
+1. `minikube start`
+2. Create a self-signed certificate and the TLS secret `wisecow-tls`
+3. `kubectl apply -f k8s/`
+4. `kubectl port-forward service/wisecow-service 8443:443`
+5. `curl --cacert tls.crt https://localhost:8443`
 
-## What to expect?
-![wisecow](https://github.com/nyrahul/wisecow/assets/9133227/8d6bfde3-4a5a-480e-8d55-3fef60300d98)
+## Notes
+- The certificate is self-signed for local use.
+- The Service also exposes plain HTTP on port 80.
+- Deployment needs the self-hosted runner to be online.
 
-# Problem Statement
-Deploy the wisecow application as a k8s app
-
-## Requirement
-1. Create Dockerfile for the image and corresponding k8s manifest to deploy in k8s env. The wisecow service should be exposed as k8s service.
-2. Github action for creating new image when changes are made to this repo
-3. [Challenge goal]: Enable secure TLS communication for the wisecow app.
-
-## Expected Artifacts
-1. Github repo containing the app with corresponding dockerfile, k8s manifest, any other artifacts needed.
-2. Github repo with corresponding github action.
-3. Github repo should be kept private and the access should be enabled for following github IDs: nyrahul
+## Screenshots
+![Pipeline](docs/screenshots/actions.png)
+![Pods](docs/screenshots/pods.png)
+![TLS](docs/screenshots/tls.png)
+![System health](docs/screenshots/health.png)
+![App checker](docs/screenshots/checker.png)
